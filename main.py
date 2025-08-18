@@ -23,7 +23,6 @@ class TextEditor(QMainWindow):
 
         self.editor = QTextEdit()
         self.clip = QApplication.clipboard()
-        self.mime = QMimeData()
 
         self.label = QLabel()
         self.label.setAlignment(Qt.AlignCenter)
@@ -185,7 +184,7 @@ class TextEditor(QMainWindow):
                 self.close()
         else: 
             self.close()
-
+            
     def closeEvent(self, event):
         if self.changes_made:
             reply = QMessageBox.question(self, "Выход", "Сохранить изменения перед выходом?",
@@ -200,18 +199,25 @@ class TextEditor(QMainWindow):
 
     def cut_text(self):
         cursor = self.editor.textCursor()
-        self.mime.setHtml(cursor.selection().toHtml())
-        self.clip.setMimeData(self.mime)
-        cursor.removeSelectedText()
+        if cursor.hasSelection:
+            mime = QMimeData()
+            mime.setHtml(cursor.selection().toHtml())
+            self.clip.setMimeData(mime)
+            cursor.removeSelectedText()
 
     def copy_text(self):
         cursor = self.editor.textCursor()
-        self.mime.setHtml(cursor.selection().toHtml())
-        self.clip.setMimeData(self.mime)
+        if cursor.hasSelection:
+            mime = QMimeData()
+            mime.setHtml(cursor.selection().toHtml())
+            self.clip.setMimeData(mime)
 
     def paste_text(self):
-        self.editor.insertHtml(self.clip.mimeData().html())
-
+        mime = self.clip.mimeData()
+        if mime and mime.hasHtml:
+            self.editor.insertHtml(mime.html())
+        if mime and mime.hasText:
+            self.editor.insertPlainText(mime.text())
     def change_font(self):
         selected_font, ok = QFontDialog.getFont()
         if ok:
